@@ -30,6 +30,7 @@ Debug APKs from each build are also attached to the run under **Actions → Andr
 - **Samsung:** App info → Battery → Unrestricted, then Settings → Battery → Background usage limits → Never sleeping apps → add the app.
 - **Volume:** by default alerts use the *alarm* volume. Do Not Disturb settings that block alarms also block them.
 - **Voice:** if you hear only a tone, install or enable a text-to-speech engine (Voice engine settings in the app).
+- **Sleeping phone:** if the battery crosses a threshold while the phone is asleep, the first alert can arrive up to about 15 minutes later.
 - **Force stop** cancels all monitoring until you open the app again.
 - During phone calls the app vibrates and shows a notification instead of speaking.
 
@@ -42,6 +43,10 @@ Open the folder in Android Studio (JDK 17 or later), or run:
 ```
 
 The APK is written to `app/build/outputs/apk/debug/`.
+
+## Automated tests
+
+Every push runs unit tests and lint, then `ci/smoke-test.sh` on Android 11 and Android 16 emulators: alert at low battery, escalation, repeat, stop on charging and restart after reboot. Emulators do not reproduce Samsung power management or audible speech, so check those on a real phone.
 
 ## Releases
 

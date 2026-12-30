@@ -34,9 +34,18 @@ class Speaker(private val context: Context) {
     private var focus: AudioFocusRequest? = null
     private var tone: ToneGenerator? = null
 
+    // Only these are cancelled, so that a pending engine start-up callback is never lost.
+    private val speakTask = Runnable { speakPending() }
+    private val finishTask = Runnable { finish() }
+
+    private fun cancelScheduled() {
+        handler.removeCallbacks(speakTask)
+        handler.removeCallbacks(finishTask)
+    }
+
     fun speak(text: String, settings: AlertSettings) {
         wakeLock.acquire(WAKE_TIMEOUT_MS)
-        handler.removeCallbacksAndMessages(null)
+        cancelScheduled()
         if (settings.vibrate) vibrate(settings)
         // Never talk over a phone or internet call; vibration and notification remain.
         if (audioManager.mode != AudioManager.MODE_NORMAL) {
@@ -46,7 +55,7 @@ class Speaker(private val context: Context) {
         pending = text to settings
         if (settings.chime) {
             playTone(settings, 400)
-            handler.postDelayed(::speakPending, 700)
+            handler.postDelayed(speakTask, 700)
         } else {
             speakPending()
         }
@@ -54,7 +63,7 @@ class Speaker(private val context: Context) {
 
     fun stop() {
         pending = null
-        handler.removeCallbacksAndMessages(null)
+        cancelScheduled()
         tts?.stop()
         finish()
     }
@@ -100,7 +109,9 @@ class Speaker(private val context: Context) {
                     engine.setLanguage(Locale.getDefault())
                 }
                 engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onStart(utteranceId: String?) {
+                        Log.i(TAG, "Speech started")
+                    }
                     override fun onDone(utteranceId: String?) {
                         handler.post(::finish)
                     }
@@ -120,7 +131,7 @@ class Speaker(private val context: Context) {
     private fun fail(settings: AlertSettings) {
         pending = null
         playTone(settings, 2000)
-        handler.postDelayed(::finish, 2200)
+        handler.postDelayed(finishTask, 2200)
     }
 
     private fun release() {
