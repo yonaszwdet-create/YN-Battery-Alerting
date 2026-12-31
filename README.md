@@ -5,7 +5,7 @@ An Android app that speaks a warning when the battery is low and repeats it unti
 ## Features
 
 - Five configurable thresholds (defaults 30, 20, 15, 10 and 5%)
-- Spoken alerts with the battery percentage, repeated every 5 minutes (adjustable, 1–60)
+- Spoken alerts with the battery percentage, repeated every 5 minutes (adjustable, 1–60), and every 1 minute at the emergency level of 5% and below (adjustable, 1–10)
 - One alert at a time: only the most severe level is announced
 - Alerts stop as soon as charging starts
 - Restarts after a phone reboot or app update

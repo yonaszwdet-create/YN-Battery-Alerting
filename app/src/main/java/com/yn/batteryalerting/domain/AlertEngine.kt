@@ -31,11 +31,12 @@ object AlertEngine {
         if (!settings.enabled || charging) return Decision.Stop
         val level = settings.thresholds.levelFor(percent) ?: return Decision.Quiet
         val previous = state.severity
+        val interval = settings.repeatMillis(level)
         val due = previous == null ||
             level > previous ||
             now < state.alertedAt || // the monotonic clock restarted (reboot)
-            now - state.alertedAt >= settings.repeatMillis
-        if (!due) return Decision.Wait(state.alertedAt + settings.repeatMillis)
+            now - state.alertedAt >= interval
+        if (!due) return Decision.Wait(state.alertedAt + interval)
         val severity = if (previous != null && previous > level) previous else level
         return Decision.Speak(level, AlertState(severity, now))
     }

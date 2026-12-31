@@ -47,6 +47,8 @@ data class AlertSettings(
     val enabled: Boolean = true,
     val thresholds: Thresholds = Thresholds(),
     val repeatMinutes: Int = 5,
+    /** Faster repeat once the emergency level is reached. */
+    val emergencyRepeatMinutes: Int = 1,
     val speechRate: Float = 1.0f,
     val pitch: Float = 1.0f,
     val volume: Float = 1.0f,
@@ -55,5 +57,11 @@ data class AlertSettings(
     val chime: Boolean = true,
     val vibrate: Boolean = true,
 ) {
-    val repeatMillis: Long get() = repeatMinutes.coerceIn(1, 60) * 60_000L
+    /** Time between alerts at [level]. The emergency level never repeats slower than the others. */
+    fun repeatMillis(level: AlertLevel): Long {
+        val normal = repeatMinutes.coerceIn(1, 60)
+        val minutes =
+            if (level == AlertLevel.EMERGENCY) emergencyRepeatMinutes.coerceIn(1, normal) else normal
+        return minutes * 60_000L
+    }
 }

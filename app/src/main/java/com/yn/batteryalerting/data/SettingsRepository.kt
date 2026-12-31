@@ -30,6 +30,7 @@ class SettingsRepository(context: Context) {
             .putInt("critical", s.thresholds.critical)
             .putInt("emergency", s.thresholds.emergency)
             .putInt("repeatMinutes", s.repeatMinutes)
+            .putInt("emergencyRepeatMinutes", s.emergencyRepeatMinutes)
             .putFloat("speechRate", s.speechRate)
             .putFloat("pitch", s.pitch)
             .putFloat("volume", s.volume)
@@ -66,6 +67,8 @@ class SettingsRepository(context: Context) {
             enabled = prefs.getBoolean("enabled", d.enabled),
             thresholds = if (t.isValid) t else d.thresholds,
             repeatMinutes = prefs.getInt("repeatMinutes", d.repeatMinutes).coerceIn(1, 60),
+            emergencyRepeatMinutes = prefs
+                .getInt("emergencyRepeatMinutes", d.emergencyRepeatMinutes).coerceIn(1, 10),
             speechRate = prefs.getFloat("speechRate", d.speechRate),
             pitch = prefs.getFloat("pitch", d.pitch),
             volume = prefs.getFloat("volume", d.volume),

@@ -40,6 +40,13 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `emergency level repeats every minute`() {
+        val first = decide(5, AlertState(), minute) as Decision.Speak
+        assertEquals(Decision.Wait(2 * minute), decide(4, first.newState, minute + 1))
+        assertTrue(decide(3, first.newState, 2 * minute) is Decision.Speak)
+    }
+
+    @Test
     fun `a more severe level is announced at once`() {
         val low = decide(30, AlertState(), minute) as Decision.Speak
         val strong = decide(20, low.newState, 2 * minute) as Decision.Speak

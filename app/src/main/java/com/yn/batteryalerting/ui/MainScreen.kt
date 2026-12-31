@@ -237,6 +237,15 @@ private fun RepeatSection(
             label = { "Every ${it.roundToInt()} min" },
             onCommit = { v -> update { it.copy(repeatMinutes = v.roundToInt()) } },
         )
+        SettingSlider(
+            value = settings.emergencyRepeatMinutes.toFloat(),
+            range = 1f..10f,
+            label = {
+                val minutes = it.roundToInt().coerceAtMost(settings.repeatMinutes)
+                "At ${settings.thresholds.emergency}% and below: every $minutes min"
+            },
+            onCommit = { v -> update { it.copy(emergencyRepeatMinutes = v.roundToInt()) } },
+        )
     }
 }
 

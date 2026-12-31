@@ -105,7 +105,7 @@ class BatteryMonitorService : Service() {
                 val message = AlertEngine.message(decision.level, battery.percent)
                 Notifications.showAlert(this, message)
                 app.speaker.speak(message, settings)
-                alarms.scheduleRepeat(now + settings.repeatMillis)
+                alarms.scheduleRepeat(now + settings.repeatMillis(decision.level))
             }
             is Decision.Wait -> alarms.scheduleRepeat(decision.nextAt)
         }
