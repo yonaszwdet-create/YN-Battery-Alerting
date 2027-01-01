@@ -5,6 +5,12 @@ APP=com.yn.batteryalerting
 
 fail() {
   echo "FAIL: $1"
+  echo "--- battery"; adb shell dumpsys battery || true
+  echo "--- alert state"; adb shell run-as $APP cat shared_prefs/alert_state.xml || true
+  echo "--- settings"; adb shell run-as $APP cat shared_prefs/settings.xml || true
+  echo "--- app notification text"
+  adb shell dumpsys notification --noredact | grep -A40 "pkg=$APP" | grep -E "android.(title|text)" || true
+  echo "--- log"
   adb logcat -d | grep -E "AndroidRuntime|BatteryMonitor|Speaker|$APP" | tail -80 || true
   exit 1
 }
@@ -67,7 +73,7 @@ wait_for "charging clears the alert history" lacks 'name="severity"' state
 wait_for "charging removes the alert" lacks "Your battery is at 3 percent" notifications
 
 adb reboot
-adb wait-for-device
+adb wait-for-device || true # the boot check below retries
 booted() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 wait_for "emulator rebooted" booted
 wait_for "service restarts after reboot" contains "isForeground=true" service
