@@ -35,7 +35,7 @@ adb install -r -g "$1"
 adb shell dumpsys deviceidle whitelist +$APP
 
 # Normal repeat stays at 5 minutes, so a quick repeat proves the emergency interval.
-printf '<?xml version="1.0" encoding="utf-8"?>\n<map><int name="repeatMinutes" value="5" /></map>\n' >settings.xml
+printf '<?xml version="1.0" encoding="utf-8"?>\n<map><int name="repeatMinutes" value="5" /><string name="message_LOW">My own warning {percent}</string></map>\n' >settings.xml
 adb push settings.xml /data/local/tmp/settings.xml
 adb shell run-as $APP mkdir -p shared_prefs
 adb shell run-as $APP cp /data/local/tmp/settings.xml shared_prefs/settings.xml
@@ -47,7 +47,7 @@ wait_for "foreground service is running" contains "isForeground=true" service
 adb shell dumpsys battery unplug
 adb shell dumpsys battery set status 3
 adb shell dumpsys battery set level 25
-wait_for "low battery alert at 25%" contains "Current battery level is 25 percent" notifications
+wait_for "custom message is used at 25%" contains "My own warning 25" notifications
 
 adb shell dumpsys battery set level 8
 wait_for "critical alert at 8%" contains "Your battery is at 8 percent" notifications

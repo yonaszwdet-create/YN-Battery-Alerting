@@ -37,6 +37,9 @@ class SettingsRepository(context: Context) {
             .putBoolean("useAlarmStream", s.useAlarmStream)
             .putBoolean("chime", s.chime)
             .putBoolean("vibrate", s.vibrate)
+            .apply {
+                AlertLevel.entries.forEach { putString("message_${it.name}", s.customMessages[it]) }
+            }
             .apply()
         _settings.value = s
     }
@@ -75,6 +78,9 @@ class SettingsRepository(context: Context) {
             useAlarmStream = prefs.getBoolean("useAlarmStream", d.useAlarmStream),
             chime = prefs.getBoolean("chime", d.chime),
             vibrate = prefs.getBoolean("vibrate", d.vibrate),
+            customMessages = AlertLevel.entries.mapNotNull { level ->
+                prefs.getString("message_${level.name}", null)?.let { level to it }
+            }.toMap(),
         )
     }
 }

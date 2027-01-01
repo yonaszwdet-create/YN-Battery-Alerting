@@ -56,6 +56,8 @@ data class AlertSettings(
     val useAlarmStream: Boolean = true,
     val chime: Boolean = true,
     val vibrate: Boolean = true,
+    /** The user's own wording per level. Levels not listed use the default message. */
+    val customMessages: Map<AlertLevel, String> = emptyMap(),
 ) {
     /** Time between alerts at [level]. The emergency level never repeats slower than the others. */
     fun repeatMillis(level: AlertLevel): Long {

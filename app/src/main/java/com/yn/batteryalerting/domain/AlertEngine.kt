@@ -41,16 +41,23 @@ object AlertEngine {
         return Decision.Speak(level, AlertState(severity, now))
     }
 
-    fun message(level: AlertLevel, percent: Int): String = when (level) {
+    /** Marks where the battery percentage goes in a message. */
+    const val PERCENT = "{percent}"
+    const val MAX_MESSAGE_LENGTH = 200
+
+    fun defaultTemplate(level: AlertLevel): String = when (level) {
         AlertLevel.LOW ->
-            "Battery is low. Current battery level is $percent percent. Please charge your phone."
+            "Battery is low. Current battery level is {percent} percent. Please charge your phone."
         AlertLevel.STRONG ->
-            "Strong low battery warning. Your battery is at $percent percent. Please connect your charger soon."
+            "Strong low battery warning. Your battery is at {percent} percent. Please connect your charger soon."
         AlertLevel.REPEAT ->
-            "Battery warning. Your battery is still low at $percent percent. Please charge your phone now."
+            "Battery warning. Your battery is still low at {percent} percent. Please charge your phone now."
         AlertLevel.CRITICAL ->
-            "Critical battery warning. Your battery is at $percent percent. Connect your charger immediately."
+            "Critical battery warning. Your battery is at {percent} percent. Connect your charger immediately."
         AlertLevel.EMERGENCY ->
-            "Emergency battery warning. Your battery is at $percent percent. Your phone is about to shut down. Connect your charger now."
+            "Emergency battery warning. Your battery is at {percent} percent. Your phone is about to shut down. Connect your charger now."
     }
+
+    fun message(level: AlertLevel, percent: Int, custom: String? = null): String =
+        (custom?.takeIf { it.isNotBlank() } ?: defaultTemplate(level)).replace(PERCENT, percent.toString())
 }

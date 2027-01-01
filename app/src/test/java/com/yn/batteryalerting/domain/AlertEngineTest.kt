@@ -86,6 +86,12 @@ class AlertEngineTest {
     }
 
     @Test
+    fun `custom message replaces the default`() {
+        assertEquals("Charge me, 12 left", AlertEngine.message(AlertLevel.LOW, 12, "Charge me, {percent} left"))
+        assertEquals(AlertEngine.message(AlertLevel.LOW, 12), AlertEngine.message(AlertLevel.LOW, 12, "  "))
+    }
+
+    @Test
     fun `message speaks the percentage`() {
         assertTrue(AlertEngine.message(AlertLevel.LOW, 30).contains("30 percent"))
     }

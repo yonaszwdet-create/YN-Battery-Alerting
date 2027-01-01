@@ -37,6 +37,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val current = settings.value
         val percent = battery.value?.percent ?: current.thresholds.low
         val level = current.thresholds.levelFor(percent) ?: AlertLevel.LOW
-        app.speaker.speak(AlertEngine.message(level, percent), current)
+        app.speaker.speak(
+            AlertEngine.message(level, percent, current.customMessages[level]), current,
+        )
+    }
+
+    /** Speaks a message that is still being edited. */
+    fun previewMessage(level: AlertLevel, text: String) {
+        val current = settings.value
+        val percent = current.thresholds.of(level)
+        app.speaker.speak(AlertEngine.message(level, percent, text), current)
+    }
+
+    fun saveMessage(level: AlertLevel, text: String) = update {
+        val clean = text.trim()
+        val isDefault = clean.isEmpty() || clean == AlertEngine.defaultTemplate(level)
+        it.copy(
+            customMessages =
+                if (isDefault) it.customMessages - level else it.customMessages + (level to clean),
+        )
     }
 }

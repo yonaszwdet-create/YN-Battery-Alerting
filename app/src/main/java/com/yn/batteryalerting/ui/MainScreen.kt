@@ -22,6 +22,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yn.batteryalerting.data.BatterySnapshot
+import com.yn.batteryalerting.domain.AlertEngine
 import com.yn.batteryalerting.domain.AlertLevel
 import com.yn.batteryalerting.domain.AlertSettings
 import com.yn.batteryalerting.domain.Thresholds
@@ -88,6 +95,7 @@ fun MainScreen(viewModel: MainViewModel, onRequestNotifications: () -> Unit) {
             ThresholdSection(settings, viewModel::update)
             RepeatSection(settings, viewModel::update)
             VoiceSection(settings, viewModel::update, viewModel::testVoice)
+            MessageSection(settings, viewModel::previewMessage, viewModel::saveMessage)
             SamsungSection()
         }
     }
@@ -196,13 +204,7 @@ private fun ThresholdSection(
     Section("Warning thresholds") {
         AlertLevel.entries.forEach { level ->
             val value = settings.thresholds.of(level)
-            val name = when (level) {
-                AlertLevel.LOW -> "Low"
-                AlertLevel.STRONG -> "Strong warning"
-                AlertLevel.REPEAT -> "Repeat warning"
-                AlertLevel.CRITICAL -> "Critical"
-                AlertLevel.EMERGENCY -> "Emergency"
-            }
+            val name = levelName(level)
             fun set(newValue: Int) = update {
                 it.copy(thresholds = it.thresholds.with(level, newValue))
             }
@@ -223,6 +225,81 @@ private fun ThresholdSection(
             Text("Reset to 30 / 20 / 15 / 10 / 5")
         }
     }
+}
+
+private fun levelName(level: AlertLevel) = when (level) {
+    AlertLevel.LOW -> "Low"
+    AlertLevel.STRONG -> "Strong warning"
+    AlertLevel.REPEAT -> "Repeat warning"
+    AlertLevel.CRITICAL -> "Critical"
+    AlertLevel.EMERGENCY -> "Emergency"
+}
+
+@Composable
+private fun MessageSection(
+    settings: AlertSettings,
+    onPreview: (AlertLevel, String) -> Unit,
+    onSave: (AlertLevel, String) -> Unit,
+) {
+    var editing by rememberSaveable { mutableStateOf<AlertLevel?>(null) }
+
+    Section("Voice messages") {
+        AlertLevel.entries.forEach { level ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("${levelName(level)} (${settings.thresholds.of(level)}%)")
+                    Text(
+                        settings.customMessages[level] ?: AlertEngine.defaultTemplate(level),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { editing = level },
+                    modifier = Modifier.semantics {
+                        contentDescription = "Edit ${levelName(level)} message"
+                    },
+                ) { Text("Edit") }
+            }
+        }
+    }
+
+    val level = editing ?: return
+    var text by rememberSaveable(level) {
+        mutableStateOf(settings.customMessages[level] ?: AlertEngine.defaultTemplate(level))
+    }
+    AlertDialog(
+        onDismissRequest = { editing = null },
+        title = { Text("${levelName(level)} message") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(AlertEngine.MAX_MESSAGE_LENGTH) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                    supportingText = {
+                        Text("Type ${AlertEngine.PERCENT} where the battery level should be spoken.")
+                    },
+                )
+                OutlinedButton(onClick = { onPreview(level, text) }) { Text("Listen") }
+                TextButton(onClick = { text = AlertEngine.defaultTemplate(level) }) {
+                    Text("Use default text")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(level, text)
+                editing = null
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+    )
 }
 
 @Composable
